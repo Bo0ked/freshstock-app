@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react';
+import { fmtMoney, parseMoney } from '../lib/format';
+
+// ราคาทุนคิดต่อหนึ่งหน่วยของแถวนั้น — เห็นเฉพาะเจ้าของและผู้พัฒนา
+export default function PriceInputs({ item, price, onSetCost }) {
+  const cost = price?.cost ?? null;
+
+  const commit = (raw) => {
+    const n = parseMoney(raw);
+    if (n === undefined) return; // ไม่ถูกต้อง — ปล่อยค่าเดิมไว้
+    if (n === cost) return;
+    onSetCost(item.id, n);
+  };
+
+  return (
+    <div className="mt-3 space-y-2 rounded-xl bg-stone-50 p-2">
+      <CostField label={`ทุน (฿/${item.unit})`} initial={cost} onCommit={commit} />
+      {cost != null && (
+        <p className="text-right text-xs text-stone-500">
+          ทุนรวมแถวนี้ {fmtMoney(item.quantity * cost)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CostField({ label, initial, onCommit }) {
+  const [value, setValue] = useState(initial == null ? '' : String(initial));
+
+  useEffect(() => {
+    setValue(initial == null ? '' : String(initial));
+  }, [initial]);
+
+  return (
+    <label className="flex flex-col gap-1 text-xs text-stone-500">
+      {label}
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => onCommit(value)}
+        placeholder="ยังไม่กรอก"
+        className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-right text-sm text-stone-800"
+      />
+    </label>
+  );
+}
