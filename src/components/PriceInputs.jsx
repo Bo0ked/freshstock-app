@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmtMoney, parseMoney } from '../lib/format';
 
 // ราคาทุนคิดต่อหนึ่งหน่วยของแถวนั้น — เห็นเฉพาะเจ้าของและผู้พัฒนา
@@ -26,9 +26,11 @@ export default function PriceInputs({ item, price, onSetCost }) {
 
 function CostField({ label, initial, onCommit }) {
   const [value, setValue] = useState(initial == null ? '' : String(initial));
+  const focused = useRef(false);
 
+  // รีโหลดแบบ Realtime ไม่ควรทับค่าที่ผู้ใช้กำลังพิมพ์อยู่
   useEffect(() => {
-    setValue(initial == null ? '' : String(initial));
+    if (!focused.current) setValue(initial == null ? '' : String(initial));
   }, [initial]);
 
   return (
@@ -37,8 +39,14 @@ function CostField({ label, initial, onCommit }) {
       <input
         inputMode="decimal"
         value={value}
+        onFocus={() => {
+          focused.current = true;
+        }}
         onChange={(e) => setValue(e.target.value)}
-        onBlur={() => onCommit(value)}
+        onBlur={() => {
+          focused.current = false;
+          onCommit(value);
+        }}
         placeholder="ยังไม่กรอก"
         className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-right text-sm text-stone-800"
       />

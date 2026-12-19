@@ -1,6 +1,7 @@
 import { useMemo, useReducer, useState } from 'react';
 import { X } from 'lucide-react';
 import { useData } from '../hooks/useData';
+import { useRealtime } from '../hooks/useRealtime';
 import { createUiState, uiReducer } from '../lib/reducer';
 import { can, visibleTabs } from '../lib/constants';
 import { classifyPending } from '../lib/pending';
@@ -17,9 +18,10 @@ import UnsavedModal from './UnsavedModal';
 import EditItemModal from './EditItemModal';
 
 // หลังล็อกอินและมีโปรไฟล์ที่ active แล้ว: โหลดข้อมูลจาก Supabase และประกอบหน้าจอ
-export default function AppShell({ profile, onSignOut }) {
+export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
   const role = profile.role;
   const { data, loading, error: loadError, reload } = useData(role);
+  useRealtime({ userId: profile.id, onDataChange: reload, onOwnProfileChange: onRefreshProfile });
   const [ui, uiDispatch] = useReducer(uiReducer, undefined, createUiState);
   const [notice, setNotice] = useState(null);
   const [editingId, setEditingId] = useState(null);

@@ -18,7 +18,13 @@ npm run build
 
 1. **สร้างตารางและ RLS/trigger** ตาม SQL ในสเปกข้อ 4 โดยแก้ `item_prices` ให้ไม่มีคอลัมน์ `sell`
 2. **เปิด Google provider:** Authentication > Providers > Google (ใส่ Client ID/Secret จาก Google Cloud)
-3. **Redirect URL:** Authentication > URL Configuration ต้องมี URL ของแอป (เช่น `http://localhost:5173` และโดเมนบน Vercel) ใน Redirect URLs
+3. **เปิด Realtime:** ตารางที่แอปฟังการเปลี่ยนแปลงต้องอยู่ใน publication ของ Realtime (RLS ยังกรองเหตุการณ์ตามสิทธิ์)
+   ```sql
+   alter publication supabase_realtime add table
+     public.check_lists, public.check_items, public.check_item_edits,
+     public.item_prices, public.profiles;
+   ```
+4. **Redirect URL:** Authentication > URL Configuration ต้องมี URL ของแอป (เช่น `http://localhost:5173` และโดเมนบน Vercel) ใน Redirect URLs
 4. **สร้างโปรไฟล์ผู้ดูแลคนแรก:** แอปไม่มีหน้าสร้างโปรไฟล์ (RLS อนุญาตเฉพาะ admin) จึงต้องล็อกอินด้วย Google ครั้งแรกก่อน แล้วรันใน SQL Editor:
    ```sql
    insert into public.profiles (id, display_name, role)

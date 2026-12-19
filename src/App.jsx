@@ -49,6 +49,8 @@ export default function App() {
         />
       );
     default:
-      return <AppShell profile={auth.profile} onSignOut={auth.signOut} />;
+      return (
+        <AppShell profile={auth.profile} onSignOut={auth.signOut} onRefreshProfile={auth.refreshProfile} />
+      );
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase, configError } from '../lib/supabase';
 import { fetchProfile } from '../lib/api';
 
@@ -17,6 +17,20 @@ export function useAuth() {
   }, []);
 
   const userId = session?.user?.id ?? null;
+
+  // โหลดโปรไฟล์ใหม่โดยไม่เปลี่ยนสถานะเป็น loading (ไม่กระพริบหน้าจอ)
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const p = await fetchProfile(userId);
+      setProfile(p);
+      setProfileState(p ? 'ok' : 'missing');
+      setError(null);
+    } catch (e) {
+      setError(e.message);
+      setProfileState('error');
+    }
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) {
@@ -60,5 +74,5 @@ export function useAuth() {
 
   const signOut = () => supabase.auth.signOut();
 
-  return { status, profile, session, error, signIn, signOut };
+  return { status, profile, session, error, signIn, signOut, refreshProfile };
 }
