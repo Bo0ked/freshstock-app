@@ -9,3 +9,58 @@ body {
   font-family: "Sarabun", "Noto Sans Thai", ui-sans-serif, system-ui, -apple-system, sans-serif;
   overscroll-behavior-y: none;
 }
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* ซ่อน header, bottom nav, แถบวันที่ และปุ่มที่ไม่เกี่ยวกับตาราง */
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* ยกเลิกความกว้างจำกัดของมือถือ ให้ใช้เต็มกระดาษ A4 */
+  .min-h-screen {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-wrap {
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .print-wrap table {
+    width: 100% !important;
+    font-size: 10pt;
+  }
+
+  .print-wrap th,
+  .print-wrap td {
+    padding: 5px 8px !important;
+  }
+
+  .print-wrap .sticky {
+    position: static !important;
+  }
+
+  .print-wrap tr {
+    break-inside: avoid;
+  }
+}

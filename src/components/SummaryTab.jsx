@@ -2,15 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Download, Printer } from 'lucide-react';
 import { can } from '../lib/constants';
 import { buildSummary, summaryText } from '../lib/summary';
-import { fmtMoney, fmtNum, parseMoney } from '../lib/format';
+import { fmtMoney, fmtNum } from '../lib/format';
 import { buildCsv, downloadCsv, rangeForMonths } from '../lib/csv';
-import { CostField } from './PriceInputs';
-import BlurInput from './BlurInput';
+import { formatThaiDate } from '../lib/dates';
 
-// ตารางสรุปของวันที่เลือก — staff เห็นแค่ รายการชื่อ / จำนวน / รวม(กก.)
+// ตารางสรุปแบบอ่านอย่างเดียว — แก้ราคาทุนที่หน้า "เช็กผักเข้า"
+// staff: รายการชื่อ | จำนวน | รวม (กก.)
+// owner / admin: รายการชื่อ | จำนวน | ทุน (฿/หน่วย) | รวม (฿ / กก.)
 export default function SummaryTab({ date, role, data, items, actions }) {
   const money = can(role, 'viewPrices'); // owner / admin
-  const canExport = money;
   const summary = useMemo(() => buildSummary(items, data.prices), [items, data.prices]);
   const list = data.lists.find((l) => l.list_date === date);
   const [msg, setMsg] = useState('');
@@ -24,107 +24,65 @@ export default function SummaryTab({ date, role, data, items, actions }) {
     }
   };
 
-  const saveCost = (item) => (raw) => {
-    const n = parseMoney(raw);
-    if (n === undefined) return; // ไม่ถูกต้อง — ปล่อยค่าเดิม
-    if (n === (data.prices[item.id]?.cost ?? null)) return;
-    actions.setCost(item.id, n);
-  };
-
   return (
     <div className="space-y-4">
-      {canExport && (
-        <div className="print:hidden flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={copy}
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
-          >
-            <Copy size={16} /> คัดลอกสรุป
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
-          >
-            <Printer size={16} /> พิมพ์ตาราง
-          </button>
-          {msg && <p className="self-center text-xs text-stone-500">{msg}</p>}
-        </div>
-      )}
+      {/* หัวกระดาษ: แสดงเฉพาะตอนพิมพ์ */}
+      <h1 className="hidden text-lg font-bold print:block">
+        สรุปเช็กผักเข้าประจำวัน - {formatThaiDate(date)}
+      </h1>
+
+      <div className="print:hidden flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={copy}
+          className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+        >
+          <Copy size={16} /> คัดลอกสรุป
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+        >
+          <Printer size={16} /> พิมพ์ตาราง
+        </button>
+        {msg && <p className="text-xs text-stone-500">{msg}</p>}
+      </div>
 
       {items.length === 0 ? (
         <div className="rounded-2xl bg-white p-8 text-center text-sm text-stone-500 shadow-sm">
           ยังไม่มีรายการผักของวันนี้
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+        <div className="print-wrap overflow-x-auto rounded-2xl bg-white shadow-sm">
           <table className="min-w-full border-collapse text-sm">
             <thead>
               <tr className="bg-emerald-50 text-left text-xs text-stone-600">
                 <th className="sticky left-0 z-10 bg-emerald-50 px-3 py-2 whitespace-nowrap">รายการชื่อ</th>
                 <th className="px-3 py-2 whitespace-nowrap">จำนวน</th>
-                {money && <th className="px-3 py-2 whitespace-nowrap">ราคาทุน (฿/หน่วย)</th>}
-                <th className="px-3 py-2 text-right whitespace-nowrap">{money ? 'รวม (฿)' : 'รวม (กก.)'}</th>
-                {money && <th className="px-3 py-2 whitespace-nowrap">หมายเหตุ</th>}
+                {money && <th className="px-3 py-2 whitespace-nowrap">ทุน (฿/หน่วย)</th>}
+                <th className="px-3 py-2 text-right whitespace-nowrap">{money ? 'รวม (฿ / กก.)' : 'รวม (กก.)'}</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-stone-100">
-              {summary.rows.map((r) => {
-                const multi = r.items.length > 1;
-                return (
-                  <tr key={r.key} className="align-top">
-                    <td className="sticky left-0 z-0 bg-white px-3 py-2 font-semibold whitespace-nowrap">{r.name}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{r.unitText}</td>
+              {summary.rows.map((r) => (
+                <tr key={r.key} className="align-top">
+                  <td className="sticky left-0 z-0 bg-white px-3 py-2 font-semibold whitespace-nowrap">{r.name}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{r.unitText}</td>
 
-                    {money && (
-                      <td className="px-3 py-2">
-                        <div className="space-y-2">
-                          {r.items.map((it) => (
-                            <CostField
-                              key={it.id}
-                              label={multi ? `${it.unit} (฿)` : `฿/${it.unit}`}
-                              initial={data.prices[it.id]?.cost ?? null}
-                              onCommit={saveCost(it)}
-                            />
-                          ))}
-                        </div>
-                      </td>
-                    )}
-
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      {money ? (
-                        <>
-                          <div className="font-semibold">{r.costCount ? fmtMoney(r.cost) : '—'}</div>
-                          <div className="text-xs text-stone-500">{fmtNum(r.kg)} กก.</div>
-                        </>
-                      ) : (
-                        `${fmtNum(r.kg)} กก.`
-                      )}
+                  {money && (
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <UnitCosts items={r.items} prices={data.prices} />
                     </td>
+                  )}
 
-                    {money && (
-                      <td className="px-3 py-2">
-                        <div className="space-y-2">
-                          {r.items.map((it) => (
-                            <div key={it.id} className="flex items-center gap-2">
-                              {multi && <span className="w-12 text-xs text-stone-500">{it.unit}</span>}
-                              <BlurInput
-                                ariaLabel={`หมายเหตุ ${r.name}`}
-                                initial={it.note}
-                                placeholder="หมายเหตุ"
-                                onCommit={(v) => actions.setNote(it.id, v)}
-                                className="h-9 w-40 rounded-lg border border-stone-300 bg-white px-2 text-sm"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+                  <td className="px-3 py-2 text-right whitespace-nowrap">
+                    {money && <div className="font-semibold">{r.costCount ? fmtMoney(r.cost) : '—'}</div>}
+                    <div className={money ? 'text-xs text-stone-500' : ''}>{fmtNum(r.kg)} กก.</div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
 
             <tfoot className="border-t-2 border-stone-200 bg-stone-50 font-semibold">
@@ -133,16 +91,11 @@ export default function SummaryTab({ date, role, data, items, actions }) {
                 <td className="px-3 py-2" />
                 {money && <td className="px-3 py-2" />}
                 <td className="px-3 py-2 text-right whitespace-nowrap">
-                  {money ? (
-                    <>
-                      <div>{fmtMoney(summary.totalCost)}</div>
-                      <div className="text-xs font-normal text-stone-500">{fmtNum(summary.totalKg)} กก.</div>
-                    </>
-                  ) : (
-                    `${fmtNum(summary.totalKg)} กก.`
-                  )}
+                  {money && <div>{fmtMoney(summary.totalCost)}</div>}
+                  <div className={money ? 'text-xs font-normal text-stone-500' : ''}>
+                    {fmtNum(summary.totalKg)} กก.
+                  </div>
                 </td>
-                {money && <td className="px-3 py-2" />}
               </tr>
             </tfoot>
           </table>
@@ -150,17 +103,41 @@ export default function SummaryTab({ date, role, data, items, actions }) {
       )}
 
       {money && summary.anyMissingCost && (
-        <p className="text-xs text-stone-500">* บางรายการยังไม่มีราคาทุน ยอดรวมจึงนับเฉพาะรายการที่กรอกแล้ว</p>
+        <p className="print:hidden text-xs text-stone-500">
+          * บางรายการยังไม่มีราคาทุน ยอดรวมจึงนับเฉพาะรายการที่กรอกแล้ว
+        </p>
       )}
 
-      {money && <DailyNote listId={list?.id} initial={list?.daily_note ?? ''} onSave={actions.saveDailyNote} />}
+      {money && (
+        <DailyNote listId={list?.id} initial={list?.daily_note ?? ''} onSave={actions.saveDailyNote} />
+      )}
 
-      {canExport && <CsvExport data={data} selectedDate={date} />}
+      {money && <CsvExport data={data} selectedDate={date} />}
     </div>
   );
 }
 
-// หมายเหตุประจำวัน (check_lists.daily_note)
+// ราคาทุนต่อหน่วย (อ่านอย่างเดียว): รายการเดียวแสดงบรรทัดเดียว หลายรายการแยกตามหน่วย
+function UnitCosts({ items, prices }) {
+  const fmt = (c) => (c == null ? '—' : fmtMoney(c));
+  if (items.length === 1) {
+    const it = items[0];
+    const c = prices[it.id]?.cost ?? null;
+    return <span>{c == null ? '—' : `${fmtMoney(c)}/${it.unit}`}</span>;
+  }
+  return (
+    <div className="space-y-0.5">
+      {items.map((it) => (
+        <div key={it.id}>
+          <span className="text-stone-500">{it.unit}: </span>
+          {fmt(prices[it.id]?.cost ?? null)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// หมายเหตุประจำวัน (check_lists.daily_note) — อยู่นอกตาราง ไม่แสดงตอนพิมพ์
 function DailyNote({ listId, initial, onSave }) {
   const [text, setText] = useState(initial);
   const base = useRef(initial);
