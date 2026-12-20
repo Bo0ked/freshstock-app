@@ -9,7 +9,7 @@ const ICONS = {
 
 export default function BottomNav({ tabs, active, onChange }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul
         className="mx-auto grid max-w-md"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}

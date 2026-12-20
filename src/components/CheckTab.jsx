@@ -7,7 +7,7 @@ import PendingBanner from './PendingBanner';
 import AddItemForm from './AddItemForm';
 import ItemGroup from './ItemGroup';
 
-export default function CheckTab({ date, role, data, items, pending, dirty, invalid, actions, onEditItem }) {
+export default function CheckTab({ date, role, data, items, catalog, pending, dirty, invalid, actions, onEditItem }) {
   const list = data.lists.find((l) => l.list_date === date);
   const groups = useMemo(() => groupItems(items), [items]);
   const totalKg = items.reduce((sum, it) => sum + itemKg(it), 0);
@@ -21,8 +21,6 @@ export default function CheckTab({ date, role, data, items, pending, dirty, inva
     }
     return map;
   }, [data.edits]);
-
-  const unitSuggestions = useMemo(() => [...new Set(data.items.map((i) => i.unit))], [data.items]);
 
   const handleDeleteList = () => {
     if (window.confirm('ลบใบเช็กของวันนี้และรายการทั้งหมด? การลบนี้ย้อนกลับไม่ได้')) {
@@ -58,7 +56,7 @@ export default function CheckTab({ date, role, data, items, pending, dirty, inva
       </div>
 
       {can(role, 'addItem') && (
-        <AddItemForm date={date} unitSuggestions={unitSuggestions} onAdd={actions.addItem} />
+        <AddItemForm date={date} catalog={catalog} onAdd={actions.addItem} />
       )}
 
       {groups.length === 0 ? (

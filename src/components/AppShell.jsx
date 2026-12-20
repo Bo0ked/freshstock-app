@@ -6,6 +6,7 @@ import { createUiState, uiReducer } from '../lib/reducer';
 import { can, visibleTabs } from '../lib/constants';
 import { classifyPending } from '../lib/pending';
 import { itemsForDate } from '../lib/analytics';
+import { buildCatalog } from '../lib/catalog';
 import * as api from '../lib/api';
 import Header from './Header';
 import DayBar from './DayBar';
@@ -16,6 +17,7 @@ import TrendTab from './TrendTab';
 import UsersTab from './UsersTab';
 import UnsavedModal from './UnsavedModal';
 import EditItemModal from './EditItemModal';
+import SummaryTab from './SummaryTab';
 
 // หลังล็อกอินและมีโปรไฟล์ที่ active แล้ว: โหลดข้อมูลจาก Supabase และประกอบหน้าจอ
 export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
@@ -33,6 +35,8 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
   const { dirty, invalid } = useMemo(() => classifyPending(pending, data.items), [pending, data.items]);
   const hasPending = dirty.length + invalid.length > 0;
   const dayItems = useMemo(() => itemsForDate(data, selectedDate), [data, selectedDate]);
+  const catalog = useMemo(() => buildCatalog(data.items), [data.items]);
+  const view = ui.view;
   const editing = editingId ? data.items.find((i) => i.id === editingId) : null;
 
   // ทุกการเขียนผ่านฟังก์ชันนี้: แจ้ง error ถ้าล้มเหลว แล้วโหลดข้อมูลใหม่เสมอ
@@ -82,6 +86,10 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
     },
 
     setCost: (itemId, cost) => run(() => api.upsertCost(itemId, cost, profile.id)),
+
+    setNote: (itemId, note) => run(() => api.updateNote(itemId, note)),
+
+    saveDailyNote: (listId, note) => run(() => api.updateDailyNote(listId, note)),
 
     setUserRole: (userId, nextRole) => run(() => api.setUserRole(userId, nextRole)),
 
@@ -139,17 +147,43 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
             <DayBar date={selectedDate} onChange={requestDate} />
 
             {tab === 'check' && (
-              <CheckTab
-                date={selectedDate}
-                role={role}
-                data={data}
-                items={dayItems}
-                pending={pending}
-                dirty={dirty}
-                invalid={invalid}
-                actions={actions}
-                onEditItem={(item) => setEditingId(item.id)}
-              />
+              <>
+                <div className="print:hidden grid grid-cols-2 rounded-xl bg-stone-200 p-1 text-sm">
+                  {[
+                    ['list', 'เช็กผักเข้า'],
+                    ['summary', 'ตารางสรุป'],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => uiDispatch({ type: 'SET_VIEW', view: id })}
+                      aria-pressed={view === id}
+                      className={`rounded-lg py-2 font-semibold ${
+                        view === id ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-600'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {view === 'list' ? (
+                  <CheckTab
+                    date={selectedDate}
+                    role={role}
+                    data={data}
+                    items={dayItems}
+                    catalog={catalog}
+                    pending={pending}
+                    dirty={dirty}
+                    invalid={invalid}
+                    actions={actions}
+                    onEditItem={(item) => setEditingId(item.id)}
+                  />
+                ) : (
+                  <SummaryTab date={selectedDate} role={role} data={data} items={dayItems} actions={actions} />
+                )}
+              </>
             )}
             {tab === 'dashboard' && <DashboardTab data={data} date={selectedDate} />}
             {tab === 'trend' && <TrendTab data={data} date={selectedDate} />}

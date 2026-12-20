@@ -36,6 +36,34 @@ npm run build
 
 บัญชีที่ล็อกอินได้แต่ยังไม่มีโปรไฟล์จะเห็นหน้า "ยังไม่ได้รับสิทธิ์ใช้งาน" พร้อมรหัสผู้ใช้ให้ส่งให้ผู้ดูแล บัญชีที่ `active = false` จะเห็นหน้าแจ้งปิดใช้งาน
 
+## SQL สำหรับตารางสรุป (ต้องรันก่อนใช้งาน)
+
+```sql
+-- คอลัมน์ใหม่
+alter table public.check_lists add column if not exists daily_note text;
+alter table public.check_items add column if not exists note text;
+
+-- เจ้าของและผู้พัฒนาแก้หมายเหตุประจำวันได้ (ตอนนี้ยังไม่มี policy แก้ check_lists)
+create policy lists_update on public.check_lists for update
+  using (public.auth_role() in ('owner','admin'))
+  with check (public.auth_role() in ('owner','admin'));
+
+-- พนักงานห้ามแก้หมายเหตุ: เพิ่ม note เข้าไปในการตรวจของ trigger guard_item_update
+create or replace function public.guard_item_update() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if public.auth_role() = 'staff' and
+     (new.list_id, new.name, new.unit, new.kg_per_unit, new.note)
+     is distinct from
+     (old.list_id, old.name, old.unit, old.kg_per_unit, old.note)
+  then
+    raise exception 'พนักงานแก้ได้เฉพาะจำนวน';
+  end if;
+  return new;
+end $$;
+```
+
 ## โครงสร้าง
 
 - `src/lib/supabase.js` — สร้าง client จาก `.env.local` (ถ้าไม่ตั้งค่าจะแสดงหน้าแจ้งเตือน)

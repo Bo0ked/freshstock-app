@@ -31,8 +31,10 @@ function written(res) {
 // โหลดข้อมูลทั้งหมดที่หน้าจอต้องใช้ RLS เป็นตัวกรองสิทธิ์ให้เองที่ฐานข้อมูล
 export async function fetchAll(role) {
   const [lists, items, prices, edits, users] = await Promise.all([
-    supabase.from('check_lists').select('id, list_date'),
-    supabase.from('check_items').select('id, list_id, name, quantity, unit, kg_per_unit'),
+    supabase.from('check_lists').select('id, list_date, daily_note'),
+    supabase
+      .from('check_items')
+      .select('id, list_id, name, quantity, unit, kg_per_unit, note, created_at'),
     supabase.from('item_prices').select('item_id, cost'),
     supabase
       .from('check_item_edits')
@@ -45,7 +47,7 @@ export async function fetchAll(role) {
   ]);
 
   return {
-    lists: must(lists).map((r) => ({ id: r.id, list_date: r.list_date })),
+    lists: must(lists).map((r) => ({ id: r.id, list_date: r.list_date, daily_note: r.daily_note ?? '' })),
     items: must(items).map((r) => ({
       id: r.id,
       list_id: r.list_id,
@@ -53,6 +55,8 @@ export async function fetchAll(role) {
       quantity: num(r.quantity),
       unit: r.unit,
       kg_per_unit: num(r.kg_per_unit),
+      note: r.note ?? '',
+      created_at: r.created_at,
     })),
     prices: Object.fromEntries(must(prices).map((r) => [r.item_id, { cost: num(r.cost) }])),
     edits: must(edits).map((r) => ({
@@ -141,6 +145,26 @@ export async function upsertCost(itemId, cost, userId) {
         { onConflict: 'item_id' },
       )
       .select('item_id'),
+  );
+}
+
+export async function updateNote(itemId, note) {
+  written(
+    await supabase
+      .from('check_items')
+      .update({ note: note.trim() || null })
+      .eq('id', itemId)
+      .select('id'),
+  );
+}
+
+export async function updateDailyNote(listId, note) {
+  written(
+    await supabase
+      .from('check_lists')
+      .update({ daily_note: note.trim() || null })
+      .eq('id', listId)
+      .select('id'),
   );
 }
 

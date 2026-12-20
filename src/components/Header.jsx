@@ -3,7 +3,7 @@ import { ROLE_LABEL } from '../lib/constants';
 
 export default function Header({ profile, onSignOut }) {
   return (
-    <header className="border-b border-stone-200 bg-white pt-[env(safe-area-inset-top)]">
+    <header className="print:hidden border-b border-stone-200 bg-white pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white">

@@ -5,7 +5,7 @@ export default function DayBar({ date, onChange }) {
   const isToday = date === todayBangkok();
 
   return (
-    <div className="space-y-2">
+    <div className="print:hidden space-y-2">
       <div className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm">
         <button
           type="button"

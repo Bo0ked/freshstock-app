@@ -1,13 +1,28 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { parseQty } from '../lib/format';
+import { filterCatalog } from '../lib/catalog';
 
-// ทุกแถวพิมพ์ชื่อ หน่วย และกก./หน่วย เอง
-export default function AddItemForm({ date, unitSuggestions, onAdd }) {
+// ทุกแถวพิมพ์ชื่อ หน่วย และกก./หน่วย ได้เอง — Dropdown ช่วยเติมให้เร็วขึ้น
+export default function AddItemForm({ date, catalog, onAdd }) {
   const [form, setForm] = useState({ name: '', quantity: '1', unit: '', kg: '' });
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+
+  const suggestions = useMemo(() => filterCatalog(catalog, form.name), [catalog, form.name]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const choose = (c) => {
+    setForm((f) => ({
+      ...f,
+      name: c.name,
+      unit: c.unit,
+      kg: c.kg != null ? String(c.kg) : f.kg,
+    }));
+    setOpen(false);
+    setError('');
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -29,15 +44,50 @@ export default function AddItemForm({ date, unitSuggestions, onAdd }) {
       <h2 className="font-bold">เพิ่มรายการผัก</h2>
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="col-span-2 flex flex-col gap-1 text-xs text-stone-500">
-          ชื่อผัก
-          <input
-            value={form.name}
-            onChange={set('name')}
-            placeholder="เช่น ผักชี"
-            className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
-          />
-        </label>
+        <div className="relative col-span-2">
+          <label className="flex flex-col gap-1 text-xs text-stone-500">
+            ชื่อผัก
+            <input
+              role="combobox"
+              aria-expanded={open && suggestions.length > 0}
+              aria-controls="name-suggest"
+              autoComplete="off"
+              value={form.name}
+              onChange={(e) => {
+                set('name')(e);
+                setOpen(true);
+              }}
+              onFocus={() => setOpen(true)}
+              onBlur={() => setTimeout(() => setOpen(false), 150)}
+              placeholder="พิมพ์เพื่อค้นหา เช่น ผักชี หรือ พริก"
+              className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
+            />
+          </label>
+
+          {open && suggestions.length > 0 && (
+            <ul
+              id="name-suggest"
+              role="listbox"
+              className="absolute inset-x-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg"
+            >
+              {suggestions.map((c) => (
+                <li key={c.key} role="option" aria-selected="false">
+                  <button
+                    type="button"
+                    onClick={() => choose(c)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm hover:bg-emerald-50 active:bg-emerald-100"
+                  >
+                    <span>
+                      {c.name}
+                      {c.hint && <span className="text-stone-500"> ({c.hint})</span>}
+                    </span>
+                    <span className="text-xs text-stone-500">/{c.unit}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         <label className="flex flex-col gap-1 text-xs text-stone-500">
           จำนวน
@@ -59,7 +109,7 @@ export default function AddItemForm({ date, unitSuggestions, onAdd }) {
             className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
           />
           <datalist id="unit-suggest">
-            {unitSuggestions.map((u) => (
+            {[...new Set(catalog.map((c) => c.unit))].map((u) => (
               <option key={u} value={u} />
             ))}
           </datalist>

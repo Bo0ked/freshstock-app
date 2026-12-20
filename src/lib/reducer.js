@@ -5,6 +5,7 @@ export function createUiState() {
   return {
     selectedDate: todayBangkok(),
     tab: 'check',
+    view: 'list', // 'list' = เช็กผักเข้า, 'summary' = ตารางสรุป
     pending: {}, // { [itemId]: ข้อความที่พิมพ์ } — Draft ยังไม่บันทึก
     modal: null, // { next: action } สำหรับ Unsaved Changes Guard
   };
@@ -17,6 +18,9 @@ export function uiReducer(state, action) {
 
     case 'SET_TAB':
       return { ...state, tab: action.tab };
+
+    case 'SET_VIEW':
+      return { ...state, view: action.view };
 
     case 'MODAL_OPEN':
       return { ...state, modal: { next: action.next } };

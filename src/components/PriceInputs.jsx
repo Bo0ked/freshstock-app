@@ -24,7 +24,7 @@ export default function PriceInputs({ item, price, onSetCost }) {
   );
 }
 
-function CostField({ label, initial, onCommit }) {
+export function CostField({ label, initial, onCommit }) {
   const [value, setValue] = useState(initial == null ? '' : String(initial));
   const focused = useRef(false);
 
