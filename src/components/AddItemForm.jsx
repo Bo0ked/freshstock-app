@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { parseQty } from '../lib/format';
 import { filterCatalog } from '../lib/catalog';
+import { isKgUnit } from '../lib/units';
 
 // ทุกแถวพิมพ์ชื่อ หน่วย และกก./หน่วย ได้เอง — Dropdown ช่วยเติมให้เร็วขึ้น
 export default function AddItemForm({ date, catalog, onAdd }) {
@@ -13,12 +14,23 @@ export default function AddItemForm({ date, catalog, onAdd }) {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  // เฉพาะตอนเปลี่ยนเข้าสู่หน่วยกิโลกรัม (ไม่ทับค่าที่กรอกไว้ระหว่างพิมพ์หน่วยต่อ)
+  const onUnitChange = (e) => {
+    const v = e.target.value;
+    setForm((f) => ({
+      ...f,
+      unit: v,
+      kg: isKgUnit(v) && !isKgUnit(f.unit) ? '1' : f.kg,
+    }));
+  };
+
+  // หน่วยเป็นกิโลกรัมให้ กก./หน่วย = 1 อัตโนมัติ (ผู้ใช้แก้ตัวเลขเองได้)
   const choose = (c) => {
     setForm((f) => ({
       ...f,
       name: c.name,
       unit: c.unit,
-      kg: c.kg != null ? String(c.kg) : f.kg,
+      kg: isKgUnit(c.unit) ? '1' : c.kg != null ? String(c.kg) : f.kg,
     }));
     setOpen(false);
     setError('');
@@ -104,7 +116,7 @@ export default function AddItemForm({ date, catalog, onAdd }) {
           <input
             list="unit-suggest"
             value={form.unit}
-            onChange={set('unit')}
+            onChange={onUnitChange}
             placeholder="เช่น เข่ง"
             className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
           />

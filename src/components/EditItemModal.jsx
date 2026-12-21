@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from './Modal';
+import { isKgUnit } from '../lib/units';
 
 // แก้ชื่อ/หน่วย/กก.ต่อหน่วย และลบรายการ (เจ้าของและผู้พัฒนาเท่านั้น)
 export default function EditItemModal({ item, actions, onClose }) {
@@ -38,7 +39,12 @@ export default function EditItemModal({ item, actions, onClose }) {
           หน่วย
           <input
             value={unit}
-            onChange={(e) => setUnit(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              // เปลี่ยนเข้าสู่หน่วยกิโลกรัม → กก./หน่วย = 1 อัตโนมัติ
+              if (isKgUnit(v) && !isKgUnit(unit)) setKg('1');
+              setUnit(v);
+            }}
             className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
           />
         </label>
