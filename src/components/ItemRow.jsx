@@ -4,7 +4,7 @@ import { fmtNum, parseQty, round3 } from '../lib/format';
 import { formatTime } from '../lib/dates';
 import PriceInputs from './PriceInputs';
 
-export default function ItemRow({ item, role, raw, lastEdit, price, actions, onEdit }) {
+export default function ItemRow({ item, role, raw, lastEdit, price, autoPerKg, actions, onEdit }) {
   const hasDraft = raw !== undefined;
   const parsed = hasDraft ? parseQty(raw) : item.quantity;
   const invalid = hasDraft && parsed === null;
@@ -102,7 +102,7 @@ export default function ItemRow({ item, role, raw, lastEdit, price, actions, onE
       )}
 
       {can(role, 'viewPrices') && (
-        <PriceInputs item={item} price={price} onSetCost={actions.setCost} />
+        <PriceInputs item={item} price={price} autoPerKg={autoPerKg} onSetCost={actions.setCost} />
       )}
     </li>
   );

@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useData } from '../hooks/useData';
 import { useRealtime } from '../hooks/useRealtime';
@@ -7,6 +7,7 @@ import { can, visibleTabs } from '../lib/constants';
 import { classifyPending } from '../lib/pending';
 import { itemsForDate } from '../lib/analytics';
 import { buildCatalog } from '../lib/catalog';
+import { computeAutoPrices, manualRefPerKg } from '../lib/autoPrice';
 import * as api from '../lib/api';
 import Header from './Header';
 import DayBar from './DayBar';
@@ -37,6 +38,8 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
   const dayItems = useMemo(() => itemsForDate(data, selectedDate), [data, selectedDate]);
   const catalog = useMemo(() => buildCatalog(data.items), [data.items]);
   const view = ui.view;
+  const refPerKg = useMemo(() => manualRefPerKg(dayItems, data.prices), [dayItems, data.prices]);
+  const autoSig = useRef('');
   const editing = editingId ? data.items.find((i) => i.id === editingId) : null;
 
   // ทุกการเขียนผ่านฟังก์ชันนี้: แจ้ง error ถ้าล้มเหลว แล้วโหลดข้อมูลใหม่เสมอ
@@ -95,6 +98,24 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
 
     setUserActive: (userId, active) => run(() => api.setUserActive(userId, active)),
   };
+
+  // คำนวณราคาทุนอัตโนมัติของวันที่เลือก (owner / admin เท่านั้นที่เขียนราคาได้)
+  const canPrice = can(role, 'viewPrices');
+  useEffect(() => {
+    if (!canPrice || loading) return;
+    const entries = computeAutoPrices(dayItems, data.prices);
+    const list = Object.entries(entries).map(([itemId, cost]) => ({ itemId, cost }));
+    if (list.length === 0) {
+      autoSig.current = '';
+      return;
+    }
+    // กันยิงซ้ำระหว่างรอข้อมูลใหม่กลับมา
+    const sig = JSON.stringify(list);
+    if (autoSig.current === sig) return;
+    autoSig.current = sig;
+    run(() => api.setAutoCosts(list, profile.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canPrice, loading, dayItems, data.prices]);
 
   // เปลี่ยนวันขณะมีรายการค้าง → ถามก่อน
   const requestDate = (date) => {
@@ -174,6 +195,7 @@ export default function AppShell({ profile, onSignOut, onRefreshProfile }) {
                     data={data}
                     items={dayItems}
                     catalog={catalog}
+                    refPerKg={refPerKg}
                     pending={pending}
                     dirty={dirty}
                     invalid={invalid}

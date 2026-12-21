@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { fmtMoney, parseMoney } from '../lib/format';
+import { fmtMoney, fmtNum, parseMoney } from '../lib/format';
 
 // ราคาทุนคิดต่อหนึ่งหน่วยของแถวนั้น — เห็นเฉพาะเจ้าของและผู้พัฒนา
-export default function PriceInputs({ item, price, onSetCost }) {
+export default function PriceInputs({ item, price, autoPerKg, onSetCost }) {
   const cost = price?.cost ?? null;
 
   const commit = (raw) => {
@@ -15,6 +15,11 @@ export default function PriceInputs({ item, price, onSetCost }) {
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-stone-50 p-2">
       <CostField label={`ทุน (฿/${item.unit})`} initial={cost} onCommit={commit} />
+      {cost != null && price?.auto && (
+        <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+          คำนวณจาก {autoPerKg != null ? `${fmtNum(autoPerKg)} ฿/กก.` : 'ราคาต่อ กก. ของชื่อเดียวกัน'}
+        </span>
+      )}
       {cost != null && (
         <p className="text-right text-xs text-stone-500">
           ทุนรวมแถวนี้ {fmtMoney(item.quantity * cost)}

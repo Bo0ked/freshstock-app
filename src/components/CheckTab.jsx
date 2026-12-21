@@ -7,7 +7,19 @@ import PendingBanner from './PendingBanner';
 import AddItemForm from './AddItemForm';
 import ItemGroup from './ItemGroup';
 
-export default function CheckTab({ date, role, data, items, catalog, pending, dirty, invalid, actions, onEditItem }) {
+export default function CheckTab({
+  date,
+  role,
+  data,
+  items,
+  catalog,
+  refPerKg,
+  pending,
+  dirty,
+  invalid,
+  actions,
+  onEditItem,
+}) {
   const list = data.lists.find((l) => l.list_date === date);
   const groups = useMemo(() => groupItems(items), [items]);
   const totalKg = items.reduce((sum, it) => sum + itemKg(it), 0);
@@ -73,6 +85,7 @@ export default function CheckTab({ date, role, data, items, catalog, pending, di
             pending={pending}
             lastEdits={lastEdits}
             prices={data.prices}
+            refPerKg={refPerKg}
             actions={actions}
             onEdit={onEditItem}
           />

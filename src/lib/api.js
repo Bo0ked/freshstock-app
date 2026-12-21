@@ -35,7 +35,7 @@ export async function fetchAll(role) {
     supabase
       .from('check_items')
       .select('id, list_id, name, quantity, unit, kg_per_unit, note, created_at'),
-    supabase.from('item_prices').select('item_id, cost'),
+    supabase.from('item_prices').select('item_id, cost, auto'),
     supabase
       .from('check_item_edits')
       .select('id, item_id, old_quantity, new_quantity, edited_at, editor_name')
@@ -58,7 +58,9 @@ export async function fetchAll(role) {
       note: r.note ?? '',
       created_at: r.created_at,
     })),
-    prices: Object.fromEntries(must(prices).map((r) => [r.item_id, { cost: num(r.cost) }])),
+    prices: Object.fromEntries(
+      must(prices).map((r) => [r.item_id, { cost: num(r.cost), auto: Boolean(r.auto) }]),
+    ),
     edits: must(edits).map((r) => ({
       id: r.id,
       item_id: r.item_id,
@@ -141,7 +143,22 @@ export async function upsertCost(itemId, cost, userId) {
     await supabase
       .from('item_prices')
       .upsert(
-        { item_id: itemId, cost, entered_by: userId, updated_at: new Date().toISOString() },
+        { item_id: itemId, cost, auto: false, entered_by: userId, updated_at: new Date().toISOString() },
+        { onConflict: 'item_id' },
+      )
+      .select('item_id'),
+  );
+}
+
+// เติมราคาทุนอัตโนมัติหลายแถวในครั้งเดียว (auto = true)
+export async function setAutoCosts(entries, userId) {
+  if (entries.length === 0) return;
+  const now = new Date().toISOString();
+  must(
+    await supabase
+      .from('item_prices')
+      .upsert(
+        entries.map((e) => ({ item_id: e.itemId, cost: e.cost, auto: true, entered_by: userId, updated_at: now })),
         { onConflict: 'item_id' },
       )
       .select('item_id'),
