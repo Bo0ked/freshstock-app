@@ -138,7 +138,7 @@ export default function AddItemForm({ date, catalog, onAdd }) {
            }}
            readOnly={kgLocked}
            disabled={kgLocked}
-           placeholder="เช่น 20"
+           placeholder="เช่น 5"
            className={`h-11 rounded-xl border border-stone-300 px-3 text-base ${
              kgLocked
                     ? 'cursor-not-allowed bg-stone-100 text-stone-500'
