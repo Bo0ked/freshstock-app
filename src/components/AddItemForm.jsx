@@ -115,19 +115,11 @@ export default function AddItemForm({ date, catalog, onAdd }) {
         <label className="flex flex-col gap-1 text-xs text-stone-500">
           หน่วย
           <input
-          inputMode="decimal"
-          value={kgLocked ? '1' : form.kg}
-          onChange={(e) => {
-          if (!kgLocked) set('kg')(e);
-          }}
-          readOnly={kgLocked}
-          disabled={kgLocked}
-          placeholder="เช่น 20"
-          className={`h-11 rounded-xl border border-stone-300 px-3 text-base ${
-          kgLocked
-            ? 'cursor-not-allowed bg-stone-100 text-stone-500'
-            : 'text-stone-800'
-            }`}
+            list="unit-suggest"
+            value={form.unit}
+            onChange={onUnitChange}
+            placeholder="เช่น เข่ง"
+            className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
           />
           <datalist id="unit-suggest">
             {[...new Set(catalog.map((c) => c.unit))].map((u) => (
@@ -139,11 +131,19 @@ export default function AddItemForm({ date, catalog, onAdd }) {
         <label className="col-span-2 flex flex-col gap-1 text-xs text-stone-500">
           กก. ต่อ 1 หน่วย
           <input
-            inputMode="decimal"
-            value={form.kg}
-            onChange={set('kg')}
-            placeholder="เช่น 20"
-            className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
+           inputMode="decimal"
+           value={kgLocked ? '1' : form.kg}
+           onChange={(e) => {
+             if (!kgLocked) set('kg')(e);
+           }}
+           readOnly={kgLocked}
+           disabled={kgLocked}
+           placeholder="เช่น 20"
+           className={`h-11 rounded-xl border border-stone-300 px-3 text-base ${
+             kgLocked
+                    ? 'cursor-not-allowed bg-stone-100 text-stone-500'
+              : 'text-stone-800'
+            }`}
           />
         </label>
       </div>
