@@ -11,6 +11,7 @@ export default function AddItemForm({ date, catalog, onAdd }) {
   const [open, setOpen] = useState(false);
 
   const suggestions = useMemo(() => filterCatalog(catalog, form.name), [catalog, form.name]);
+  const kgLocked = isKgUnit(form.unit);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -20,7 +21,7 @@ export default function AddItemForm({ date, catalog, onAdd }) {
     setForm((f) => ({
       ...f,
       unit: v,
-      kg: isKgUnit(v) && !isKgUnit(f.unit) ? '1' : f.kg,
+      kg: isKgUnit(v) ? '1' : f.kg,
     }));
   };
 
@@ -39,7 +40,7 @@ export default function AddItemForm({ date, catalog, onAdd }) {
   const submit = (e) => {
     e.preventDefault();
     const qty = parseQty(form.quantity);
-    const kg = Number(form.kg);
+    const kg = kgLocked ? 1 : Number(form.kg);
     if (!form.name.trim()) return setError('กรอกชื่อผัก');
     if (qty === null) return setError('จำนวนต้องเป็นตัวเลขที่ไม่ติดลบ');
     if (!form.unit.trim()) return setError('กรอกหน่วย เช่น เข่ง กก. ถุง');
@@ -114,11 +115,19 @@ export default function AddItemForm({ date, catalog, onAdd }) {
         <label className="flex flex-col gap-1 text-xs text-stone-500">
           หน่วย
           <input
-            list="unit-suggest"
-            value={form.unit}
-            onChange={onUnitChange}
-            placeholder="เช่น เข่ง"
-            className="h-11 rounded-xl border border-stone-300 px-3 text-base text-stone-800"
+          inputMode="decimal"
+          value={kgLocked ? '1' : form.kg}
+          onChange={(e) => {
+          if (!kgLocked) set('kg')(e);
+          }}
+          readOnly={kgLocked}
+          disabled={kgLocked}
+          placeholder="เช่น 20"
+          className={`h-11 rounded-xl border border-stone-300 px-3 text-base ${
+          kgLocked
+            ? 'cursor-not-allowed bg-stone-100 text-stone-500'
+            : 'text-stone-800'
+            }`}
           />
           <datalist id="unit-suggest">
             {[...new Set(catalog.map((c) => c.unit))].map((u) => (
